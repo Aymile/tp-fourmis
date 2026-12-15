@@ -1,6 +1,7 @@
 import flet as ft
 import random as rd
 import math as mt
+import numpy as np
 
 class AntColony:
     def __init__(self, distances, n_ants, n_best, n_iterations, decay, alpha=1, beta=2):
@@ -8,6 +9,7 @@ class AntColony:
         Initialize the ant colony.
     
         Parameters:
+        - nodes
         - distances: matrix of distances between cities, e.g. distances[i][j] is the distance between city i and city j
         - n_ants: number of ants per iteration
         - n_best: number of best paths that deposit pheromones
@@ -23,9 +25,12 @@ class AntColony:
         self.decay=decay
         self.alpha=alpha
         self.beta=beta
-        self.pheromones=[[1 for _ in range(len(distances))] for j in range(len(distances))]
+        self.pheromones=np.array([[1 for _ in range(len(distances))] for j in range(len(distances))])
         self.best_path=None
         self.best_distance=float("inf")
+        self.n_villes=len(distances)
+        self.Q=100
+        self.all_indices=[i for i in range(self.n_villes)]
     def compute_path_distance(self, path):
         """
         Compute the total distance of a path.
@@ -41,9 +46,9 @@ class AntColony:
             The total distance of the path.
         """
         d=0
-        for i in range(len(path)-1):
-            d+=self.distances[path[i]][path[i+1]]
-        return d+self.distances[path[0]][path[-1]]
+        for i in range(len(path)):
+            d+=self.distances[path[i-1]][path[i]]
+        return d
     def generate_all_paths(self):
         """
             Generate all paths using the ant colony optimization algorithm.
@@ -54,7 +59,55 @@ class AntColony:
             list
                 A list of tuples, one per ant, where each tuple holds a path and its total distance.
         """
+        L=[]
+        for i in range(self.n_ants):
+            visite=[rd.randint(0,self.n_villes)]
+            while len(visite)!=self.n_villes:
+                proba=self.compute_move_probabilities(visite)
+                visite.append(self.choose_next_city(proba))
+            L.append((visite,self.compute_path_distance(visite)))
+        return L
+    def compute_move_probabilities(self,path):
+        proba=[]
+        actuel=path[-1]
+        for i in self.all_indices:
+            if i in path:
+                proba[i]=1
+            else:
+                proba[i]=(self.pheromones[actuel][i]**self.alpha)/(self.pheromones[actuel][i])
+        somme=sum(proba)
+        return [i/somme for i in proba]
+    def choose_next_city(self,proba):
+        return rd.choices(range(len(proba)),weights=proba,k=1)
+
+    def deposit_pheromones(self,all_paths):
+        trie=sorted(all_paths,key=lambda item:item[1])[:self.n_best]
+        for path in trie:
+            for j in range(self.n_villes):
+                self.pheromones[path[0][j-1]][path[0][j]]+=self.Q/path[1]
+                self.pheromones[path[0][j]][path[0][j-1]]+=self.Q/path[1]
+    def evaporate_pheromones(self):
+        self.pheromones*=self.decay
+
+
+
+
+
+    def compute_move_probabilities(self, path):
+        """
+            Compute the probability of moving to each city, given the current path.
         
+            Parameters
+            ----------
+            path: list
+                A list of indices representing a path.
+        
+            Returns
+            -------
+            list
+                A list of probabilities, one for moving to each city given the current path.
+        """
+
 
 
 def main(page: ft.Page):
