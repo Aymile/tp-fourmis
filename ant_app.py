@@ -2,6 +2,8 @@ import flet as ft
 import random as rd
 import math as mt
 import numpy as np
+import threading
+
 
 class AntColony:
     def __init__(self, distances, n_ants, n_best, n_iterations, decay, alpha=1, beta=2):
@@ -88,25 +90,29 @@ class AntColony:
                 self.pheromones[path[0][j]][path[0][j-1]]+=self.Q/path[1]
     def evaporate_pheromones(self):
         self.pheromones*=self.decay
-
-
-
-
-
-    def compute_move_probabilities(self, path):
+    def run(self, update_callback, stop_event):
         """
-            Compute the probability of moving to each city, given the current path.
-        
-            Parameters
-            ----------
-            path: list
-                A list of indices representing a path.
-        
-            Returns
-            -------
-            list
-                A list of probabilities, one for moving to each city given the current path.
+        Run the ant colony optimization algorithm.
+
+        Parameters
+        ----------
+        update_callback: callable
+            A callback function called after each iteration.
+            It must take three parameters: the current iteration,
+            a tuple (best_path, best_distance), and the pheromone matrix.
+        stop_event: threading.Event
+            An event to set in order to stop the algorithm.
+
+        Returns
+        -------
+        None
         """
+        all_paths=self.generate_all_paths()
+        self.best_path=sorted(all_paths,key=lambda item:item[1])[0][0]
+        self.deposit_pheromones(all_paths)
+        self.evaporate_pheromones()
+
+
 
 
 
